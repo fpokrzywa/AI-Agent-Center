@@ -203,6 +203,43 @@ class TestOwnerApproval(unittest.TestCase):
         self.assertEqual(json.loads(response.read())["owner"], "owner")
         self.assertFalse(self.review_calls())
 
+    def test_private_https_origin_uses_its_exact_host_and_secure_cookies(self):
+        connection = self.http_connection()
+        origin, host = "https://cora.tailnet.ts.net:10008", "cora.tailnet.ts.net:10008"
+        secret = self.reviews.jobs_dir.parent / "oauth-secret"
+        secret.write_text("test-client-secret")
+        secret.chmod(0o600)
+        self.reviews.browser_origin = origin
+        self.reviews.oauth_secret_file = secret
+
+        connection.request("GET", "/control-center.html", headers={"Host": host})
+        response = connection.getresponse()
+        self.assertEqual(response.status, 200)
+        response.read()
+        for headers in ({"Host": "other.tailnet.ts.net:10008"}, {"Host": host, "Origin": "http://" + host}):
+            connection.request("POST", "/api/approvals/start", json.dumps(self.target),
+                               {"Content-Type": "application/json", **headers})
+            response = connection.getresponse()
+            self.assertEqual(response.status, 403)
+            response.read()
+
+        connection.request("POST", "/api/approvals/start", json.dumps(self.target), {
+            "Content-Type": "application/json", "Host": host, "Origin": origin,
+        })
+        response = connection.getresponse()
+        self.assertEqual(response.status, 200)
+        self.assertIn("; Secure;", response.getheader("Set-Cookie"))
+        cookie = response.getheader("Set-Cookie").split(";", 1)[0]
+        params = parse_qs(urlsplit(json.loads(response.read())["url"]).query)
+        self.assertEqual(params["redirect_uri"], [origin + "/api/approvals/callback"])
+
+        callback = "/api/approvals/callback?" + urlencode({"state": params["state"][0], "code": "test-auth-code"})
+        connection.request("GET", callback, headers={"Host": host, "Cookie": cookie})
+        response = connection.getresponse()
+        self.assertEqual(response.status, 303)
+        self.assertTrue(all("; Secure;" in value for name, value in response.getheaders() if name == "Set-Cookie"))
+        response.read()
+
     def test_foreign_origin_cannot_start_or_complete_approval(self):
         connection = self.http_connection()
         for action in ("start", "approve"):

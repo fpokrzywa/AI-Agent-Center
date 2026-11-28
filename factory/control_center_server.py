@@ -343,6 +343,16 @@ class ControlCenterHandler(SimpleHTTPRequestHandler):
     def loopback_host(self):
         return re.fullmatch(r"(?:127\.0\.0\.1|localhost)(?::[0-9]{1,5})?", self.headers.get("Host", ""))
 
+    def public_host(self):
+        origin = self.server.reviews.browser_origin or ""
+        return origin.startswith("https://") and self.headers.get("Host", "") == urlsplit(origin).netloc
+
+    def allowed_host(self):
+        return self.loopback_host() or self.public_host()
+
+    def request_origin(self):
+        return ("https://" if self.public_host() else "http://") + self.headers.get("Host", "")
+
     def end_headers(self):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
@@ -364,7 +374,7 @@ class ControlCenterHandler(SimpleHTTPRequestHandler):
         return str(original)
 
     def static(self, method):
-        if not self.loopback_host():
+        if not self.allowed_host():
             self.send_error(403)
             return
         try:
@@ -404,11 +414,12 @@ class ControlCenterHandler(SimpleHTTPRequestHandler):
     def set_session_cookie(self, name, key):
         same_site = "Lax" if name == BROWSER_COOKIE else "Strict"
         age = "" if key else "; Max-Age=0"
-        self.send_header("Set-Cookie", f"{name}={key}; Path={API}; HttpOnly; SameSite={same_site}{age}")
+        secure = "; Secure" if self.public_host() else ""
+        self.send_header("Set-Cookie", f"{name}={key}; Path={API}; HttpOnly{secure}; SameSite={same_site}{age}")
 
     def browser_callback(self):
         try:
-            if not self.loopback_host() or self.server.reviews.browser_origin != "http://" + self.headers["Host"]:
+            if not self.allowed_host() or self.server.reviews.browser_origin != self.request_origin():
                 raise ReviewError(403, "Open the configured local Control Center to sign in.")
             args = parse_qs(urlsplit(self.path).query, max_num_fields=10)
             state = args.get("state", [""])[0]
@@ -429,7 +440,7 @@ class ControlCenterHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         try:
-            if not self.loopback_host() or self.headers.get("Origin") != "http://" + self.headers["Host"]:
+            if not self.allowed_host() or self.headers.get("Origin") != self.request_origin():
                 raise ReviewError(403, "Open the local Control Center to submit a review.")
             path = urlsplit(self.path).path
             if not path.startswith(API + "/"):
@@ -468,7 +479,8 @@ def main():
     parser.add_argument("--repository", required=True, help="Personal GitHub repository in OWNER/REPO form")
     parser.add_argument("--client-id", required=True, help="Public client ID of the repository-scoped GitHub App")
     parser.add_argument("--jobs-dir", type=Path, help="Read live job records from this directory instead of factory/jobs")
-    parser.add_argument("--browser-origin", help="Local browser URL before the page path, for example http://127.0.0.1:8000")
+    parser.add_argument("--browser-origin", help="Browser URL before the page path, for example http://127.0.0.1:8000 "
+                        "or a private HTTPS origin such as https://host.tailnet.ts.net:10008")
     parser.add_argument("--oauth-secret-file", type=Path, default=Path.home() / ".config/ai-agent-center/github-oauth-secret",
                         help="Owner-only file containing the GitHub App client secret")
     options = parser.parse_args()
@@ -476,8 +488,9 @@ def main():
         parser.error("Use a GitHub repository in OWNER/REPO form")
     if not re.fullmatch(r"[A-Za-z0-9_]{10,100}", options.client_id):
         parser.error("Use the GitHub App's client ID, not its numeric app ID")
-    if options.browser_origin and not re.fullmatch(r"http://127\.0\.0\.1:[0-9]{1,5}", options.browser_origin):
-        parser.error("Browser sign-in requires an HTTP 127.0.0.1 origin with the browser's port")
+    if options.browser_origin and not re.fullmatch(
+            r"http://127\.0\.0\.1:[0-9]{1,5}|https://[a-z0-9-]+(?:\.[a-z0-9-]+)+(?::[0-9]{1,5})?", options.browser_origin):
+        parser.error("Browser sign-in requires an HTTP 127.0.0.1 origin or an exact HTTPS origin, each without a path")
     with ThreadingHTTPServer(("127.0.0.1", options.port), ControlCenterHandler) as server:
         server.reviews = Reviews(ROOT, options.repository, options.client_id, jobs_dir=options.jobs_dir,
                                  browser_origin=options.browser_origin, oauth_secret_file=options.oauth_secret_file)
