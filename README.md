@@ -20,6 +20,21 @@ This repository contains the current Control Center and the reference Claude Cod
 
 The production roadmap tracks CI, runner deployment, access and approval controls, and live release verification.
 
+## Pull request checks
+
+Pull requests to `main` run syntax checks for the JavaScript, Python, and shell sources, validate the factory JSON, and test Control Center in headless Chromium. The browser test opens Review Lab and its recorded code review, then checks the Roadmap filters.
+
+To run the browser checks locally with Node.js and Python installed:
+
+```sh
+npm ci
+npm exec -- playwright install --only-shell chromium
+npm run check:js
+npm run test:browser
+```
+
+Set `CONTROL_CENTER_TEST_PORT` to a different port if 4173 is in use.
+
 ## Attribution and license
 
 Based on [Software Factory for Claude Code (v2)](https://github.com/zazencodes/zazencodes-season-3/tree/main/src/software-factory-claude-code-v2) by Alex at ZazenCodes. This version adds Control Center and extends the factory with role-level cost reporting. The example jobs come from the upstream reference. The project carries the upstream [GNU General Public License v3](LICENSE).
