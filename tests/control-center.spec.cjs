@@ -32,13 +32,15 @@ test("Roadmap filters blocked stories and opens the next decision", async ({ pag
   await page.getByRole("link", { name: "Roadmap", exact: true }).click();
   const roadmap = page.getByRole("region", { name: "Production roadmap" });
   await expect(roadmap).toBeVisible();
-  await roadmap.getByRole("button", { name: /^Blocked \d+$/ }).click();
-  const gate = roadmap.getByText("Configure real project checks", { exact: true });
-  await expect(gate).toBeVisible();
-  await expect(roadmap.getByText("Build the interactive Control Center", { exact: true })).toBeHidden();
-  await gate.click();
-  await expect(roadmap.getByText("SF-01 must identify the first target repository.")).toBeVisible();
+  const blocked = roadmap.locator('.roadmap-story[data-status="blocked"]');
+  const blockedCount = await blocked.count();
+  const filter = roadmap.getByRole("button", { name: "Blocked " + blockedCount, exact: true });
+  await filter.click();
+  await expect(filter).toHaveAttribute("aria-pressed", "true");
+  await expect(roadmap.locator(".roadmap-story:visible")).toHaveCount(blockedCount);
+  await expect(blocked.filter({ visible: true })).toHaveCount(blockedCount);
 
   await roadmap.getByRole("link", { name: "Open SF-01" }).click();
-  await expect(roadmap.getByText(/The production host, operators and first target repository are undecided/)).toBeVisible();
+  const next = roadmap.locator("#story-sf-01");
+  await expect(next.getByText("Done when", { exact: true })).toBeVisible();
 });

@@ -71,8 +71,8 @@
       progress: "Six themes, room monitors, job dossiers, replay and motion controls are implemented and browser-tested."
     },
     {
-      id: "SF-13", status: "planned", priority: "P0", title: "Add continuous integration for the application",
-      progress: "The public repository can use standard GitHub-hosted Actions runners.",
+      id: "SF-13", status: "done", priority: "P0", title: "Add continuous integration for the application",
+      progress: "Pull requests to main run JavaScript, Python, Bash and JSON checks, followed by a Chromium smoke test of Review Lab and the Roadmap.",
       acceptance: "Pull requests run repeatable checks for the application source and Control Center. The checks report failures on the PR, and a browser smoke test covers the demo and roadmap."
     }
   ];
