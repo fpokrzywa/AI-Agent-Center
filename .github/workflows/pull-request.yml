@@ -1,0 +1,62 @@
+name: Pull request CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pull-request-ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  source:
+    name: Source checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Check JavaScript syntax
+        run: node scripts/check-javascript.mjs
+      - name: Check factory scripts and JSON files
+        shell: bash
+        run: |
+          python -m py_compile factory/bin/job factory/bin/gate factory/bin/route
+          bash -n factory/checks.sh
+          for file in factory/config.json examples/jobs/*/job.json; do
+            printf 'Checking %s\n' "$file"
+            python -m json.tool "$file" > /dev/null
+          done
+
+  browser:
+    name: Control Center browser smoke test
+    needs: source
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Install test dependencies
+        run: npm ci
+      - name: Install Chromium
+        run: npm exec -- playwright install --with-deps --only-shell chromium
+      - name: Run the smoke tests
+        run: npm run test:browser

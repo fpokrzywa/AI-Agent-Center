@@ -1,0 +1,11 @@
+{
+  "name": "ai-agent-center",
+  "private": true,
+  "scripts": {
+    "check:js": "node scripts/check-javascript.mjs",
+    "test:browser": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}
