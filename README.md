@@ -89,7 +89,7 @@ Choose **Continue with GitHub** in the review panel. GitHub can use your existin
 
 ## Pull request checks
 
-Pull requests to `main` run syntax checks for the JavaScript, Python, and shell sources, validate the factory JSON, and test Control Center in headless Chromium. The browser test opens Review Lab and its recorded code review, then checks the Roadmap filters.
+Pull requests to `main` run syntax checks for the JavaScript, Python, and shell sources, validate the factory JSON, and test Control Center in headless Chromium. The browser test opens Review Lab and its recorded code review, checks the Roadmap filters, and checks the Job register round labels.
 
 To run the browser checks locally with Node.js and Python installed:
 

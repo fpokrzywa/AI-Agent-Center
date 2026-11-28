@@ -85,7 +85,9 @@ function renderList(){
   for(const j of visible){
     const row=button("",()=>openJob(j.id),"job-row");
     row.dataset.job=j.id;
-    row.append(element("span",issue(j),"sub"),element("strong",j.title),
+    const cell=element("span",undefined,"job-cell");cell.append(element("strong",j.title));
+    if(typeof j.round==="number"&&j.round>=1)cell.append(element("span","Round "+j.round+(j.round_limit?" of "+j.round_limit:""),"round sub"));
+    row.append(element("span",issue(j),"sub"),cell,
       element("span",label(j.stage),"stage-tag"+(waiting.has(j.stage)?" attention":"")),
       element("span",j.intake?.risk||"Unrated","risk sub"),element("span",cost(j.cost_usd),"usd sub"));
     list.append(row);
