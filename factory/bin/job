@@ -88,10 +88,10 @@ _operator = None
 
 
 def operator():
-    """The GitHub user running the factory. Its comments carry MARKER."""
+    """Who can supply operator feedback, including when the session uses a bot token."""
     global _operator
     if _operator is None:
-        _operator = gh("api", "user", "--jq", ".login").strip()
+        _operator = os.environ.get("FACTORY_OPERATOR_LOGIN") or gh("api", "user", "--jq", ".login").strip()
     return _operator
 
 
