@@ -20,6 +20,20 @@ This repository contains the current Control Center and the reference Claude Cod
 
 The production roadmap tracks CI, runner deployment, access and approval controls, and live release verification.
 
+AI-Agent-Center is the first factory target. One job runs at a time. Passing jobs wait for the repository owner to merge on GitHub after the required PR checks pass.
+
+### Prepare the Linux factory host
+
+From the repository root with Git, Bash, Python 3, and Node.js 24 installed:
+
+```sh
+npm ci --ignore-scripts
+npm exec -- playwright install --with-deps --only-shell chromium
+bash factory/checks.sh
+```
+
+The factory gate runs the same source checks and Chromium tests in each job's worktree. Install Chromium and its Linux dependencies under the runner account before starting jobs. The first command in the gate checks source syntax before installing worktree dependencies or starting a browser.
+
 ## Pull request checks
 
 Pull requests to `main` run syntax checks for the JavaScript, Python, and shell sources, validate the factory JSON, and test Control Center in headless Chromium. The browser test opens Review Lab and its recorded code review, then checks the Roadmap filters.
@@ -27,7 +41,7 @@ Pull requests to `main` run syntax checks for the JavaScript, Python, and shell 
 To run the browser checks locally with Node.js and Python installed:
 
 ```sh
-npm ci
+npm ci --ignore-scripts
 npm exec -- playwright install --only-shell chromium
 npm run check:js
 npm run test:browser

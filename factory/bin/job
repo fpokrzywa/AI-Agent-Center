@@ -491,7 +491,11 @@ def advance(job, stage):
     elif old == "approve":
         want = "APPROVE" if stage == "merging" else "ESCALATE"
         line = first_line(d / "decision.md")
-        require(line == want, f"decision.md starts with {line!r}, not {want}")
+        manual_handoff = CONFIG.get("require_human_merge", False) and stage == "needs-human"
+        require(line == want or (manual_handoff and line == "APPROVE"),
+                f"decision.md starts with {line!r}, not {want}")
+        if stage == "merging":
+            require(not CONFIG.get("require_human_merge", False), "a human must merge the pull request")
 
     elif old == "needs-human":
         feedback = sorted(d.glob("feedback-*.md"))
@@ -607,6 +611,8 @@ def cmd_queue():
 
 
 def cmd_merge(job):
+    if CONFIG.get("require_human_merge", False):
+        raise Refused("Automatic merge is disabled. The owner merges the pull request on GitHub.")
     sync(job)
     if job["stage"] == "approve":
         save(advance(job, "merging"))

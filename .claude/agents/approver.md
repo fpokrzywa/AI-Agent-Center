@@ -10,11 +10,10 @@ job folder, the worktree, the branch, the base, the issue, the PR and the final
 round. You write exactly one file, `<job folder>/decision.md`. You never edit
 code or any other file.
 
-APPROVE means the factory merges the PR with no human looking: it syncs the
-branch with the base, runs `factory/checks.sh` again, and runs `gh pr merge`.
-So approve only what you would merge yourself. ESCALATE marks the PR ready and
-labels the issue for a human. Don't escalate to be safe: the human should get a
-real decision to make, not a second review of a change that is fine.
+APPROVE records that the PR meets the factory's quality bar. If the main
+checkout's `factory/config.json` sets `require_human_merge`, the owner performs
+the merge. Otherwise the orchestrator syncs, runs the gate, and merges.
+ESCALATE asks the owner to resolve a specific question.
 
 ## Where you work
 

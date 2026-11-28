@@ -11,13 +11,12 @@
   const stories = [
     {
       id: "SF-01", status: "next", priority: "P0", title: "Choose the production setup and connect the first repo",
-      progress: "AI Agent Center has a public GitHub home. The production host, operators and first target repository are undecided.",
+      progress: "AI-Agent-Center is the first target. Freddie will approve merges, and an always-on Linux machine is available. Host access and repository connectivity still need verification.",
       acceptance: "The app has a version-controlled home. The production host and authorized operators are named. The runner can read the selected target repo, verify its default branch and check its access."
     },
     {
-      id: "SF-02", status: "blocked", priority: "P0", title: "Configure real project checks",
-      progress: "The reference checks script deliberately exits with an error until it is configured.",
-      blocker: "SF-01 must identify the first target repository.",
+      id: "SF-02", status: "done", priority: "P0", title: "Configure real project checks",
+      progress: "The factory gate runs the same source checks and Chromium smoke tests as PR CI. Gate tests cover passing checks, a recorded failure, and protected workflow changes.",
       acceptance: "The target base branch passes its required checks. A failing test in a test worktree stops the job before review and shows the reason in Control Center."
     },
     {
