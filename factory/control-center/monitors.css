@@ -1,0 +1,58 @@
+#flow { z-index:1 }
+#stations { position:absolute; inset:0; z-index:2; pointer-events:none }
+#stations button { pointer-events:auto }
+#stations .photo-room {
+  inset:0; width:100%; height:100%; transform:none; padding:0; margin:0; border:0;
+  border-radius:0; background:transparent; box-shadow:none; font-size:0; color:transparent;
+  -webkit-tap-highlight-color:transparent;
+}
+#stations .photo-room::before,#stations .photo-room .occupancy { display:none }
+#stations .photo-room:hover,#stations .photo-room:focus-visible {
+  background:linear-gradient(145deg,transparent,color-mix(in srgb,var(--room) 23%,transparent));
+  box-shadow:none; outline:0;
+}
+#room-tip { position:absolute; z-index:4; pointer-events:none; transform:translate(-50%,-50%); border:1px solid var(--room); border-radius:4px; background:#0c1726ed; color:#fff; padding:5px 10px; white-space:nowrap; font:600 clamp(10px,1vw,14px) var(--display) }
+.scene #hub { z-index:3; background:transparent; box-shadow:none; border:0; transform:translate(-50%,-50%); width:8%; min-width:30px; height:12%; padding:0 }
+.scene #hub::before { display:none }
+.scene #hub span { position:absolute; top:95%; left:50%; transform:translateX(-50%); padding:4px 8px; border-radius:4px; background:#102334ed; color:white; opacity:0; pointer-events:none }
+.scene #hub:hover span,.scene #hub:focus-visible span { opacity:1 }
+#radar { position:relative; z-index:2; pointer-events:none }
+#radar:not([hidden]) { position:absolute; inset:0 }
+#radar button { pointer-events:auto }
+.flow-status { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:36px; padding:5px 16px; background:var(--bar); border-bottom:1px solid var(--line); color:var(--accent); font:12px/1.35 Consolas,monospace }
+#flow-status { overflow-wrap:anywhere }
+#play-flow { flex:none; font:12px var(--body); padding:4px 8px }
+.motion-off *, .motion-off *::before,.motion-off *::after { animation-play-state:paused!important }
+#monitor {
+  color-scheme:dark; --screen-color:#9eeaf5;
+  position:fixed; inset:auto; margin:0; width:min(410px,calc(100vw - 20px));
+  max-height:min(540px,calc(100dvh - 24px)); overflow:auto; overscroll-behavior:contain;
+  left:clamp(10px,calc(var(--ox) - 205px),max(10px,calc(100vw - 420px)));
+  top:clamp(12px,calc(var(--oy) - 74px),max(12px,calc(100dvh - 552px)));
+  border:1px solid var(--screen-color); border-top-width:3px; border-radius:9px;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--screen-color) 14%,#091423),#0b1725 62%);
+  color:#eff7fd; box-shadow:0 0 20px color-mix(in srgb,var(--screen-color) 28%,transparent),0 18px 64px #020715a6;
+  transform-origin:var(--origin-x,50%) var(--origin-y,0%);
+}
+#monitor[open] { animation:screen-open .24s ease-out }
+@keyframes screen-open { from { opacity:.15; transform:scale(.35) } to {opacity:1;transform:scale(1)} }
+#monitor::backdrop { background:#08122062 }
+.monitor-head { display:flex; justify-content:space-between; align-items:center; padding:14px 17px; border-bottom:1px solid #415263; position:sticky; top:0; background:#10202df7; z-index:1 }
+.monitor-head small { color:var(--screen-color); font:12px Consolas,monospace }
+.monitor-head h2 { margin-top:4px; color:#f5faff }
+.monitor-head button,#monitor .monitor-job { color:#ecf5fd; background:#142333; border:1px solid #405564 }
+#monitor-body { padding:12px 16px 16px }
+#monitor-body h3 { font:600 15px var(--display); color:var(--screen-color); margin:15px 0 6px }
+.monitor-sub { margin:0 0 8px; font-size:13px; color:#d7e4ed; overflow-wrap:anywhere }
+.monitor-stats { display:flex; margin:12px 0; gap:14px }
+.monitor-stats div { flex:1; border-left:2px solid var(--screen-color); padding-left:9px; min-width:0 }
+.monitor-stats small { display:block; color:#b5c8d4; font-size:12px }
+.monitor-stats strong { font:600 22px var(--display) }
+.agent-line,.monitor-job { display:grid; grid-template-columns:1fr auto auto; align-items:center; gap:8px; font-size:12px }
+.agent-line { padding:5px 0; border-bottom:1px solid #334552 }
+.agent-line span { color:#c3d7e3 }
+.agent-line small { grid-column:1/-1; color:#b5c8d4; font-size:12px; overflow-wrap:anywhere }
+#monitor .monitor-job { grid-template-columns:1fr auto; width:100%; text-align:left; margin:3px 0; padding:8px }
+.monitor-job strong { color:var(--screen-color) }
+.monitor-job span { grid-column:1/-1; font-size:13px }
+@media(max-width:600px){#monitor { left:10px; top:auto; bottom:10px; max-height:78dvh } .flow-status {padding-inline:10px} }

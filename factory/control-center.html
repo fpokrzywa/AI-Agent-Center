@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en" data-theme="deck">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Control Center | Software Factory</title>
+  <link rel="stylesheet" href="control-center/console.css">
+  <link rel="stylesheet" href="control-center/monitors.css">
+  <link rel="stylesheet" href="control-center/roadmap.css">
+  <script defer src="control-center/examples.js"></script>
+  <script defer src="control-center/worlds.js"></script>
+  <script defer src="control-center/station.js"></script>
+  <script defer src="control-center/operations.js"></script>
+  <script defer src="control-center/console.js"></script>
+  <script defer src="control-center/roadmap.js"></script>
+</head>
+<body>
+  <header class="mast"><div class="wrap mast-inner">
+    <div class="brand"><b class="mark">SF</b><span>Software Factory</span></div>
+    <nav aria-label="Dashboard views"><a href="#floor">Factory floor</a><a href="#register">Job register</a><a href="#roadmap">Roadmap</a><a href="dashboard.html">Classic board</a></nav>
+    <label class="source">Data source <select id="source"><option value="example">Example run</option><option value="live">Live jobs</option></select></label>
+  </div></header>
+  <main class="wrap">
+    <section class="intro"><h1>Control Center</h1>
+      <fieldset class="themes"><legend>Interface theme</legend><div id="themes"></div></fieldset>
+    </section>
+    <p id="source-note" class="notice" role="status"></p>
+    <div class="layout">
+      <section class="floor panel" id="floor" aria-labelledby="floor-title">
+        <div class="panel-head"><h2 id="floor-title">Factory floor</h2><span class="small" id="world-name">Operations deck</span></div>
+        <div class="scene" id="scene">
+          <canvas id="world" aria-hidden="true"></canvas>
+          <canvas id="flow" aria-hidden="true"></canvas>
+          <div id="stations" role="group" aria-label="Inspect a room"></div>
+          <div id="room-tip" hidden></div>
+          <button id="hub" type="button" aria-label="Inspect orchestrator"><span>Orchestrator</span></button>
+          <div id="radar" hidden><div class="sweep"></div><div class="core"><small>Cost core</small><b id="core-value"></b></div><div id="sector-labels"></div><div id="vessels"></div></div>
+        </div>
+        <div class="flow-status"><span id="flow-status"></span><button type="button" id="play-flow" aria-label="Pause map motion">Pause motion</button></div>
+        <div class="map-foot"><span id="station-note">Select a station to inspect its queue.</span><a id="view-queue" href="#register" hidden>View queue</a><button id="reset-map" type="button" hidden>Show all stations</button></div>
+      </section>
+      <aside class="rail" aria-label="Factory readout">
+        <section id="fleet" class="panel" hidden><div class="panel-head"><h2>Fleet roster</h2><button id="toggle-fleet" aria-expanded="true" aria-controls="ships">Hide</button></div><div id="ships"></div></section>
+        <section class="panel telemetry"><div class="panel-head"><h2>Run telemetry</h2></div><dl id="metrics"></dl><div class="cost-line"><span>API-equivalent cost</span><strong id="cost">—</strong></div></section>
+        <section class="panel briefing"><div class="panel-head"><h2>Attention queue</h2><span class="count" id="alert-count">0</span></div><div id="brief"></div></section>
+      </aside>
+    </div>
+    <section class="panel comms" id="comms" hidden><div class="panel-head"><h2>Comms</h2><span class="small" id="comms-kind"></span></div><ol id="transmissions"></ol></section>
+    <section class="panel register" id="register" aria-labelledby="reg-title">
+      <div class="panel-head reg-head"><div class="inline"><h2 id="reg-title">Job register</h2><span class="count" id="result-count"></span></div><div class="filters">
+        <input id="search" type="search" placeholder="Find a job" aria-label="Find a job by title, ID or issue number">
+        <select id="stage" aria-label="Filter by stage"><option value="">All stages</option></select>
+      </div></div><div id="job-list"></div>
+    </section>
+    <section class="panel roadmap" id="roadmap" aria-labelledby="roadmap-title">
+      <header class="roadmap-header">
+        <h2 id="roadmap-title">Production roadmap</h2>
+        <p>Release checklist for the software factory. Statuses reflect the project backlog and are maintained separately from the live job feed.</p>
+      </header>
+      <div class="roadmap-next">
+        <div>
+          <h3>Next decision</h3>
+          <p>Choose where the factory will run, who can operate it, and which repository it will connect to first.</p>
+        </div>
+        <a href="#story-sf-01" id="roadmap-next-link">Open SF-01</a>
+      </div>
+      <div class="roadmap-controls" role="group" aria-label="Filter stories by status" id="roadmap-filters"></div>
+      <p class="roadmap-count" id="roadmap-count" role="status"></p>
+      <div class="roadmap-stories" id="roadmap-stories"></div>
+    </section>
+  </main>
+  <dialog id="monitor" aria-labelledby="monitor-title">
+    <div class="monitor-head"><div><small id="monitor-mode"></small><h2 id="monitor-title"></h2></div><button type="button" id="monitor-close" autofocus>Close</button></div>
+    <div id="monitor-body"></div>
+  </dialog>
+  <dialog id="dossier" aria-labelledby="job-title"><div class="dossier-head"><div><span id="job-ident" class="small"></span><h2 id="job-title"></h2></div><button id="close" autofocus>Close</button></div>
+    <div id="job-facts"></div><div class="reader"><nav aria-label="Job artifacts" id="files"></nav><article id="document" tabindex="0" aria-label="Selected artifact"></article></div>
+  </dialog>
+</body>
+</html>

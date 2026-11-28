@@ -1,0 +1,25 @@
+# AI Agent Center
+
+AI Agent Center combines a GitHub issue-driven software factory with Control Center, a dashboard for watching jobs move through intake, planning, build, review, and approval.
+
+## Open Control Center
+
+From the repository root, run:
+
+```sh
+python -m http.server 8000 --bind 127.0.0.1 --directory factory
+```
+
+On systems that provide Python as `python3`, use `python3` in the command. Open [Control Center](http://127.0.0.1:8000/control-center.html). Choose a theme, select a room to inspect its activity, or open the [production roadmap](http://127.0.0.1:8000/control-center.html#roadmap).
+
+The bundled example run works immediately. Live jobs appear when the factory writes records under `factory/jobs/`. The local server also serves the [classic board](http://127.0.0.1:8000/dashboard.html).
+
+## Factory and release status
+
+This repository contains the current Control Center and the reference Claude Code runner. The runner requires a compatible POSIX environment, authenticated GitHub CLI, and checks configured for the repository it processes. See the [upstream installation notes](INSTALL.md) and [factory design](DESIGN.md).
+
+The production roadmap tracks CI, runner deployment, access and approval controls, and live release verification.
+
+## Attribution and license
+
+Based on [Software Factory for Claude Code (v2)](https://github.com/zazencodes/zazencodes-season-3/tree/main/src/software-factory-claude-code-v2) by Alex at ZazenCodes. This version adds Control Center and extends the factory with role-level cost reporting. The example jobs come from the upstream reference. The project carries the upstream [GNU General Public License v3](LICENSE).
