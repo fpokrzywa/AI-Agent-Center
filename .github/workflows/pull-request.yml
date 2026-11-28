@@ -26,17 +26,8 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
-      - name: Check JavaScript syntax
-        run: node scripts/check-javascript.mjs
-      - name: Check factory scripts and JSON files
-        shell: bash
-        run: |
-          python -m py_compile factory/bin/job factory/bin/gate factory/bin/route
-          bash -n factory/checks.sh
-          for file in factory/config.json examples/jobs/*/job.json; do
-            printf 'Checking %s\n' "$file"
-            python -m json.tool "$file" > /dev/null
-          done
+      - name: Check source and test the factory
+        run: bash scripts/check-source.sh
 
   browser:
     name: Control Center browser smoke test
@@ -55,8 +46,8 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install test dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: Install Chromium
         run: npm exec -- playwright install --with-deps --only-shell chromium
-      - name: Run the smoke tests
-        run: npm run test:browser
+      - name: Run the factory gate
+        run: bash factory/checks.sh

@@ -1,8 +1,9 @@
 {
-  "concurrency": 3,
+  "concurrency": 1,
   "max_rounds": 3,
   "base_branch": "main",
   "merge_method": "merge",
+  "require_human_merge": true,
   "labels": {
     "queue": "factory",
     "needs_info": "factory:needs-info",
@@ -18,8 +19,14 @@
     "security": { "security": "opus" }
   },
   "protected_paths": [
+    ".claude/*",
+    ".github/workflows/*",
+    "factory/bin/*",
     "factory/checks.sh",
-    "factory/config.json"
+    "factory/config.json",
+    "scripts/check-source.sh",
+    "scripts/check-javascript.mjs",
+    "playwright.config.cjs"
   ],
   "ports": { "base": 5100, "step": 10 },
   "prices_usd_per_mtok": {

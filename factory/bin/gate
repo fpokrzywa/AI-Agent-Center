@@ -8,8 +8,8 @@ Usage:
 
 The gate runs the main checkout's factory/checks.sh inside the job's worktree,
 so a branch can't change the checks it is judged by. It also fails when the
-branch modifies or deletes a file matching config.json `protected_paths`
-(fnmatch patterns, where `*` also matches `/`). Adding new files is fine.
+branch changes a file matching config.json `protected_paths`
+(fnmatch patterns, where `*` also matches `/`).
 """
 
 import fnmatch
@@ -38,18 +38,25 @@ def git(worktree, *args):
     return res.stdout
 
 
-def protected_changes(worktree):
-    """Existing files under protected_paths that the branch modified or deleted."""
-    diff = git(worktree, "diff", "--name-status", f"origin/{CONFIG['base_branch']}...HEAD")
-    hits = []
-    for line in diff.splitlines():
-        status, *paths = line.split("\t")
-        if status.startswith("A"):
-            continue
-        old = paths[0]  # for renames and copies, the original path
-        if any(fnmatch.fnmatch(old, pattern) for pattern in CONFIG["protected_paths"]):
-            hits.append(f"{status[0]} {old}")
-    return hits
+def protected_changes(worktree, include_local=False):
+    """Find changes to protected paths, including additions and both sides of renames."""
+    diff_args = ("diff", "--name-only", "--no-renames", "-z")
+    paths = set(git(worktree, *diff_args, f"origin/{CONFIG['base_branch']}...HEAD").split("\0"))
+    if include_local:
+        paths.update(git(worktree, *diff_args, "HEAD").split("\0"))
+        paths.update(git(worktree, "ls-files", "--others", "--exclude-standard", "-z").split("\0"))
+    paths.discard("")
+    return sorted(path for path in paths if any(
+        fnmatch.fnmatchcase(path, pattern) for pattern in CONFIG["protected_paths"]
+    ))
+
+
+def check_worktree(worktree, include_local=False):
+    protected = protected_changes(worktree, include_local)
+    if protected:
+        return protected, 1, "Checks skipped because protected paths changed.\n", 0
+    code, log, seconds = run_checks(worktree)
+    return protected, code, log, seconds
 
 
 def run_checks(worktree):
@@ -65,14 +72,16 @@ def gate(job_id, merge):
         die(f"{job_id} hasn't started a build round")
     round_dir = FACTORY / "jobs" / job_id / f"round-{job['round']}"
     commit = git(worktree, "rev-parse", "HEAD").strip()
-    protected = protected_changes(worktree)
-    code, log, seconds = run_checks(worktree)
-    verdict = "PASS" if code == 0 and not protected else "FAIL"
+    protected, code, log, seconds = check_worktree(worktree)
+    verdict = "PASS" if code == 0 else "FAIL"
     name = "merge-checks" if merge else "checks"
     (round_dir / f"{name}.log").write_text(log)
     tail = "\n".join(log.rstrip().splitlines()[-TAIL:])
+    checks_status = "checks.sh skipped" if protected else (
+        f"checks.sh {'passed' if code == 0 else f'failed with exit {code}'} in {seconds}s"
+    )
     summary = [
-        f"checks.sh {'passed' if code == 0 else f'failed with exit {code}'} in {seconds}s",
+        checks_status,
         f"Protected paths: {'changed: ' + ', '.join(protected) if protected else 'none changed'}",
         f"Commit {commit[:7]}" + (", synced with the latest main before merging" if merge else ""),
     ]
@@ -81,9 +90,9 @@ def gate(job_id, merge):
         "## Summary\n" + "\n".join(f"- {s}" for s in summary) + "\n\n"
         "## Protected paths\n"
         + ("\n".join(f"- {p}" for p in protected) if protected else "None changed.")
-        + f"\n\n## checks.sh\nExit {code} in {seconds}s. Last {TAIL} lines of {name}.log:\n\n```\n{tail}\n```\n"
+        + f"\n\n## checks.sh\n{checks_status}. Last {TAIL} lines of {name}.log:\n\n```\n{tail}\n```\n"
     )
-    print(f"GATE: {verdict} ({job_id} round {job['round']}, checks.sh exit {code} in {seconds}s"
+    print(f"GATE: {verdict} ({job_id} round {job['round']}, {checks_status}"
           + (f", protected paths changed: {', '.join(protected)}" if protected else "") + ")")
     sys.exit(0 if verdict == "PASS" else 1)
 
@@ -97,8 +106,10 @@ def hook():
     prompt = content if isinstance(content, str) else " ".join(b.get("text", "") for b in content)
     job_id = prompt.split("Job: ", 1)[1].split(".", 1)[0]
     job = json.loads((FACTORY / "jobs" / job_id / "job.json").read_text())
-    code, log, _ = run_checks(job["worktree"])
+    protected, code, log, _ = check_worktree(job["worktree"], include_local=True)
     if code != 0:
+        if protected:
+            log += "\n".join(protected)
         tail = "\n".join(log.rstrip().splitlines()[-40:])
         print(f"factory/checks.sh fails in your worktree (exit {code}). The gate will reject this "
               f"build. Fix it, or write STATUS: BLOCKED in build.md if you can't.\n\n{tail}",
