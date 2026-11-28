@@ -60,7 +60,7 @@ python3 factory/control_center_server.py --port 8000 \
   --repository fpokrzywa/AI-Agent-Center --client-id YOUR_GITHUB_APP_CLIENT_ID
 ```
 
-Open the loopback URL printed by the server. If Cora runs the server, use a local SSH port forward to Cora's loopback port. The server reads live jobs on Cora.
+Open the loopback URL printed by the server. To open it from another device, publish it with Tailscale Serve as described below. The server reads live jobs on Cora.
 
 In **Live jobs**, open a job with a passing factory gate and choose **Review approval**. Review the linked changed files and the checked commit. Sign in on GitHub as the repository owner once per browser session, then choose **Submit approval** for each pull request. GitHub records each review against the checked commit under your account. If the pull request head changes, review and check the new commit before submitting an approval. Merge remains a separate action on GitHub.
 
@@ -68,7 +68,9 @@ This server supports personally owned repositories. Use **Sign out of Control Ce
 
 #### Reuse your GitHub browser login
 
-For browser sign-in, add the exact Control Center origin plus `/api/approvals/callback` to the GitHub App's **Callback URL** list. Generate a GitHub App client secret and store it in `~/.config/ai-agent-center/github-oauth-secret` on the approval server, readable only by that server account. Start the server with `--browser-origin` set to the URL's origin. For example, when the browser opens the app from `http://127.0.0.1:49596`, use `--browser-origin http://127.0.0.1:49596` and register `http://127.0.0.1:49596/api/approvals/callback`. Use the browser-facing port of the SSH tunnel if it differs from the server's port.
+For browser sign-in, add the exact Control Center origin plus `/api/approvals/callback` to the GitHub App's **Callback URL** list. Generate a GitHub App client secret and store it in `~/.config/ai-agent-center/github-oauth-secret` on the approval server, readable only by that server account. Start the server with `--browser-origin` set to the URL's origin. For a browser on the same machine, use the `http://127.0.0.1:PORT` origin it opens.
+
+To open Control Center from another device, keep the server on loopback and publish it inside your tailnet with Tailscale Serve, for example `tailscale serve --bg --https=10008 http://127.0.0.1:8090`. Start the server with `--browser-origin https://HOST.TAILNET.ts.net:10008` and register `https://HOST.TAILNET.ts.net:10008/api/approvals/callback`. The server then accepts that exact host and origin, and marks its approval cookies `Secure`.
 
 To store the secret from an interactive Bash session on Cora, use this prompt and paste the secret when it asks. The input stays hidden and out of your shell history.
 
