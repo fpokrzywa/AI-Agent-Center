@@ -51,6 +51,42 @@ factory/bin/github-app run -- claude
 
 App sessions expire after one hour. Start a fresh session to resume a job after expiration. Merge approved PRs from the repository owner's GitHub account.
 
+### Approve a pull request from Control Center
+
+Enable **Device Flow** under the installed GitHub App's settings and copy its **Client ID**. Start the approval-enabled server from the runner's main checkout:
+
+```sh
+python3 factory/control_center_server.py --port 8000 \
+  --repository fpokrzywa/AI-Agent-Center --client-id YOUR_GITHUB_APP_CLIENT_ID
+```
+
+Open the loopback URL printed by the server. If Cora runs the server, use a local SSH port forward to Cora's loopback port. The server reads live jobs on Cora.
+
+In **Live jobs**, open a job with a passing factory gate and choose **Review approval**. Review the linked changed files and the checked commit. Sign in on GitHub as the repository owner once per browser session, then choose **Submit approval** for each pull request. GitHub records each review against the checked commit under your account. If the pull request head changes, review and check the new commit before submitting an approval. Merge remains a separate action on GitHub.
+
+This server supports personally owned repositories. Use **Sign out of Control Center** in the approval panel to end the session. Sign in again after a server restart or if GitHub revokes the session. Control Center keeps your GitHub credentials in server memory and renews access as needed during the session. The factory runner uses its own GitHub App installation credentials.
+
+#### Reuse your GitHub browser login
+
+For browser sign-in, add the exact Control Center origin plus `/api/approvals/callback` to the GitHub App's **Callback URL** list. Generate a GitHub App client secret and store it in `~/.config/ai-agent-center/github-oauth-secret` on the approval server, readable only by that server account. Start the server with `--browser-origin` set to the URL's origin. For example, when the browser opens the app from `http://127.0.0.1:49596`, use `--browser-origin http://127.0.0.1:49596` and register `http://127.0.0.1:49596/api/approvals/callback`. Use the browser-facing port of the SSH tunnel if it differs from the server's port.
+
+To store the secret from an interactive Bash session on Cora, use this prompt and paste the secret when it asks. The input stays hidden and out of your shell history.
+
+```bash
+(
+  umask 077
+  read -rsp 'GitHub App client secret: ' control_center_secret
+  printf '\n'
+  if [ -n "$control_center_secret" ]; then
+    secret_file=$(mktemp "$HOME/.config/ai-agent-center/.github-oauth-secret.XXXXXX") || exit
+    printf '%s\n' "$control_center_secret" > "$secret_file" &&
+      mv "$secret_file" "$HOME/.config/ai-agent-center/github-oauth-secret"
+  fi
+)
+```
+
+Choose **Continue with GitHub** in the review panel. GitHub can use your existing login and return to the same PR. GitHub may ask for consent when connecting the app and may require sign-in if your GitHub session expired. Without an installed client secret, the approval server uses Device Flow.
+
 ## Pull request checks
 
 Pull requests to `main` run syntax checks for the JavaScript, Python, and shell sources, validate the factory JSON, and test Control Center in headless Chromium. The browser test opens Review Lab and its recorded code review, then checks the Roadmap filters.

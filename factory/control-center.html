@@ -12,6 +12,7 @@
   <script defer src="control-center/worlds.js"></script>
   <script defer src="control-center/station.js"></script>
   <script defer src="control-center/operations.js"></script>
+  <script defer src="control-center/approval.js"></script>
   <script defer src="control-center/console.js"></script>
   <script defer src="control-center/roadmap.js"></script>
 </head>
@@ -75,7 +76,21 @@
     <div id="monitor-body"></div>
   </dialog>
   <dialog id="dossier" aria-labelledby="job-title"><div class="dossier-head"><div><span id="job-ident" class="small"></span><h2 id="job-title"></h2></div><button id="close" autofocus>Close</button></div>
-    <div id="job-facts"></div><div class="reader"><nav aria-label="Job artifacts" id="files"></nav><article id="document" tabindex="0" aria-label="Selected artifact"></article></div>
+    <div id="job-facts"></div>
+    <section id="job-approval" aria-label="Pull request approval" hidden>
+      <button id="open-approval" type="button">Review approval</button>
+      <div id="approval-details" hidden>
+        <p id="approval-status" role="status"></p>
+        <div class="approval-actions">
+          <a id="approval-diff" target="_blank" rel="noopener noreferrer" hidden>View changed files</a>
+          <a id="approval-device" href="https://github.com/login/device" target="_blank" rel="noopener noreferrer" hidden>Continue on GitHub</a>
+          <button id="submit-approval" type="button" hidden></button>
+          <button id="cancel-approval" type="button">Cancel</button>
+          <button id="sign-out-approval" type="button" hidden>Sign out of Control Center</button>
+        </div>
+      </div>
+    </section>
+    <div class="reader"><nav aria-label="Job artifacts" id="files"></nav><article id="document" tabindex="0" aria-label="Selected artifact"></article></div>
   </dialog>
 </body>
 </html>

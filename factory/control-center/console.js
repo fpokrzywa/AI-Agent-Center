@@ -12,6 +12,7 @@ const localOnly = location.protocol === "file:";
 let theme = "deck", roomId = "", source = "example", jobs = [];
 let sourceVersion = 0, readerVersion = 0, pollTimer, currentJob = "", selectedFile = "";
 let fingerprint = null, hasSnapshot = false;
+let approvalReturn = new URLSearchParams(location.search).get("review_job");
 function element(tag,text,cls){
   const node=document.createElement(tag);
   if(text!==undefined)node.textContent=text;
@@ -153,7 +154,17 @@ async function poll(version,auto=false){
     snapshot(records);
     setFlowConnection(true);
     $("source-note").textContent="Live jobs · Last read "+new Date().toLocaleTimeString()+".";
-    if($("dossier").open)await refreshReader(currentJob,false);
+    if(approvalReturn){
+      const id=approvalReturn;
+      approvalReturn=null;
+      const url=new URL(location.href);
+      url.searchParams.delete("review_job");
+      history.replaceState(null,"",url);
+      if(jobs.some(job=>job.id===id)){
+        openJob(id);
+        if(!$("job-approval").hidden)$("open-approval").click();
+      }
+    } else if($("dossier").open)await refreshReader(currentJob,false);
   }catch(err){
     if(version!==sourceVersion)return;
     if(auto){example("Live jobs unavailable. Showing the recorded example run. "+err.message);return}
@@ -192,6 +203,7 @@ function facts(j){
   for(const [role,verdict] of Object.entries(j.reviews||{}))parts.push(element("span",role+" · "+verdict));
   if(j.branch)parts.push(element("span",j.branch));
   $("job-facts").replaceChildren(...parts);
+  updateJobApproval(source==="live" ? j : null);
 }
 async function listArtifacts(base,prefix=""){
   const entries=await directory(base);
@@ -214,7 +226,7 @@ function showText(text){
 async function refreshReader(id,reset){
   const token=++readerVersion;
   const j=jobs.find(record=>record.id===id);
-  if(!j){$("files").replaceChildren();$("job-facts").replaceChildren();$("job-ident").textContent=id;$("job-title").textContent="Job unavailable";$("document").textContent="This job is no longer in the directory.";return}
+  if(!j){updateJobApproval(null);$("files").replaceChildren();$("job-facts").replaceChildren();$("job-ident").textContent=id;$("job-title").textContent="Job unavailable";$("document").textContent="This job is no longer in the directory.";return}
   facts(j);
   const base="jobs/"+encodeURIComponent(id)+"/";
   try{
@@ -254,7 +266,7 @@ $("reset-map").onclick=()=>selectRoom("");
 $("source").onchange=e=>chooseSource(e.target.value);
 $("search").oninput=renderList;$("stage").onchange=renderList;
 $("close").onclick=()=>$("dossier").close();
-$("dossier").addEventListener("close",()=>{readerVersion++;currentJob="";selectedFile=""});
+$("dossier").addEventListener("close",()=>{readerVersion++;currentJob="";selectedFile="";updateJobApproval(null)});
 initInstruments();
 applyTheme(new URLSearchParams(location.search).get("view")||saved("theme")||"deck");
 new ResizeObserver(()=>drawWorld(theme)).observe($("scene"));
