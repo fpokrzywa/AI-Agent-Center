@@ -44,3 +44,60 @@ test("Roadmap filters blocked stories and opens the next decision", async ({ pag
   const next = roadmap.locator("#story-sf-01");
   await expect(next.getByText("Done when", { exact: true })).toBeVisible();
 });
+
+const jobRow = (page, id) => page.locator(`#job-list button.job-row[data-job="${id}"]`);
+
+test("Job register shows round labels for the recorded run", async ({ page }) => {
+  await page.goto("/control-center.html?view=deck#register");
+  await expect(page.getByRole("combobox", { name: "Data source" })).toHaveValue("example");
+  await expect(jobRow(page, "003-add-multiply-divide-power")).toContainText("Round 3 of 3");
+  for (const id of ["001-add-a-subtract-function", "002-show-a-history-of"]) {
+    await expect(jobRow(page, id).locator(".round")).toHaveText("Round 1 of 3");
+  }
+  const rejected = jobRow(page, "005-add-a-crypto-miner");
+  await expect(rejected).toBeVisible();
+  await expect(rejected.locator(".round")).toHaveCount(0);
+  await expect(rejected).not.toContainText(/Round/);
+});
+
+test("Job register filters and opens jobs with round labels in place", async ({ page }) => {
+  await page.goto("/control-center.html?view=deck#register");
+  const rows = page.locator("#job-list button.job-row");
+  await page.getByRole("searchbox", { name: /^Find a job/ }).fill("multiply");
+  await expect(rows).toHaveCount(1);
+  await expect(jobRow(page, "003-add-multiply-divide-power").locator(".round")).toHaveText("Round 3 of 3");
+  await expect(page.locator("#result-count")).toHaveText("1");
+
+  await page.getByRole("searchbox", { name: /^Find a job/ }).fill("");
+  await page.getByRole("combobox", { name: "Filter by stage" }).selectOption({ label: "Rejected" });
+  await expect(rows).toHaveCount(1);
+  await expect(jobRow(page, "005-add-a-crypto-miner")).toBeVisible();
+  await expect(jobRow(page, "005-add-a-crypto-miner").locator(".round")).toHaveCount(0);
+
+  await page.getByRole("combobox", { name: "Filter by stage" }).selectOption("");
+  await jobRow(page, "003-add-multiply-divide-power").click();
+  await expect(page.getByRole("dialog", { name: /^Add multiply/ })).toBeVisible();
+});
+
+test("Job register rows fit a narrow screen", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/control-center.html?view=deck#register");
+  await expect(jobRow(page, "003-add-multiply-divide-power").locator(".round")).toBeVisible();
+  const overflowing = await page.locator("#job-list button.job-row").evaluateAll(rows =>
+    rows.filter(row => row.scrollWidth > row.clientWidth).map(row => row.dataset.job));
+  expect(overflowing).toEqual([]);
+});
+
+test("Job register shows a round without a limit", async ({ page }) => {
+  const id = "009-live-round-check";
+  await page.route("**/jobs/", route => route.fulfill({
+    contentType: "text/html",
+    body: `<title>Directory listing for /jobs/</title><a href="${id}/">${id}/</a>`,
+  }));
+  await page.route(`**/jobs/${id}/job.json`, route => route.fulfill({
+    contentType: "application/json",
+    body: JSON.stringify({ id, title: "Check a live round", stage: "build", round: 2 }),
+  }));
+  await page.getByRole("combobox", { name: "Data source" }).selectOption({ label: "Live jobs" });
+  await expect(jobRow(page, id).locator(".round")).toHaveText("Round 2");
+});

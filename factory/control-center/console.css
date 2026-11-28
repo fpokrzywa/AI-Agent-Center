@@ -64,6 +64,7 @@ h2 { font-size:23px; letter-spacing:-.035em; font-weight:600 }
 .job-row { display:grid; grid-template-columns:64px minmax(0,1fr) 125px 90px 80px; gap:12px; align-items:center; width:100%; text-align:left; border:none; border-top:1px solid var(--line); border-radius:0; background:transparent; padding:12px 20px }
 .job-row:hover { background:var(--bar) } .job-row:focus-visible { outline-offset:-3px }
 .job-row .stage-tag { justify-self:start } .job-row strong { font-weight:550; overflow-wrap:anywhere }
+.job-cell { display:grid; gap:2px; min-width:0 }
 .row-label { color:var(--soft); font-size:12px; background:var(--bar) }
 .sub { color:var(--soft); font-size:13px } .attention { color:var(--alert) } #job-list>.quiet { padding:18px 20px }
 dialog { width:min(920px,96vw); max-height:90dvh; padding:0; overflow:auto; border-radius:var(--radius); border:1px solid var(--line); background:var(--panel); color:var(--ink) }
