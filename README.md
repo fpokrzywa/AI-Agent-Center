@@ -34,6 +34,23 @@ bash factory/checks.sh
 
 The factory gate runs the same source checks and Chromium tests in each job's worktree. Install Chromium and its Linux dependencies under the runner account before starting jobs. The first command in the gate checks source syntax before installing worktree dependencies or starting a browser.
 
+### Connect GitHub as the factory app
+
+Install the private GitHub App on the selected repository with read and write access to Contents, Issues, and Pull requests. Keep the private key and settings outside the checkout in `~/.config/ai-agent-center/`, with owner-only access. Use `github-app.pem` for the key and `github-app.json` for the settings:
+
+```json
+{"app_id": 12345, "repository": "fpokrzywa/AI-Agent-Center", "operator": "fpokrzywa"}
+```
+
+The Linux runner uses OpenSSL to open a short-lived session for that repository. Check access, then open Claude Code under the app identity:
+
+```sh
+factory/bin/github-app check
+factory/bin/github-app run -- claude
+```
+
+App sessions expire after one hour. Start a fresh session to resume a job after expiration. Merge approved PRs from the repository owner's GitHub account.
+
 ## Pull request checks
 
 Pull requests to `main` run syntax checks for the JavaScript, Python, and shell sources, validate the factory JSON, and test Control Center in headless Chromium. The browser test opens Review Lab and its recorded code review, then checks the Roadmap filters.
